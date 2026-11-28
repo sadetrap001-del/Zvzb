@@ -6,6 +6,7 @@ import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.TextClock
@@ -17,11 +18,12 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import java.lang.ref.WeakReference
 import java.util.concurrent.Executors
 
 /**
  * Harici ekranda çalışan konsol modu.
- * Gamepad: D-Pad = gezin, A = başlat, B = geri, Y = oyunlar/tüm uygulamalar.
+ * Gamepad: D-Pad / sol çubuk = gezin, A = başlat, B = geri, Y = oyunlar/tüm uygulamalar.
  */
 class LauncherActivity : AppCompatActivity() {
 
@@ -32,9 +34,13 @@ class LauncherActivity : AppCompatActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private lateinit var adapter: GameAdapter
     private lateinit var grid: RecyclerView
+    private lateinit var layoutManager: GridLayoutManager
     private lateinit var modeText: TextView
     private lateinit var filterText: TextView
+    private lateinit var lastInput: TextView
     private var gamesOnly = true
+
+    private val gamepad = GamepadInput { handleKey(it) }
 
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(id: Int) {}
@@ -42,7 +48,6 @@ class LauncherActivity : AppCompatActivity() {
             if (id == display?.displayId) updateModeText()
         }
         override fun onDisplayRemoved(id: Int) {
-            // Kablo çıkarıldı → konsol modunu kapat
             if (id == display?.displayId) finish()
         }
     }
@@ -57,21 +62,36 @@ class LauncherActivity : AppCompatActivity() {
 
         modeText = findViewById(R.id.modeText)
         filterText = findViewById(R.id.filterText)
+        lastInput = findViewById(R.id.lastInput)
         findViewById<TextClock>(R.id.clock).format24Hour = "HH:mm"
 
         grid = findViewById(R.id.grid)
-        adapter = GameAdapter(::launchGame)
+        adapter = GameAdapter { launchGame(it) }
+        layoutManager = GridLayoutManager(this, spanCount())
         grid.adapter = adapter
-        grid.layoutManager = GridLayoutManager(this, spanCount())
+        grid.layoutManager = layoutManager
+        grid.itemAnimator = null
 
         getSystemService(DisplayManager::class.java)
             .registerDisplayListener(displayListener, null)
 
+        InputBridge.target = WeakReference(this)
         updateModeText()
         loadApps()
     }
 
+    override fun onResume() {
+        super.onResume()
+        InputBridge.target = WeakReference(this)
+    }
+
+    override fun onPause() {
+        gamepad.release()
+        super.onPause()
+    }
+
     override fun onDestroy() {
+        if (InputBridge.target?.get() === this) InputBridge.target = null
         getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener)
         io.shutdown()
         super.onDestroy()
@@ -80,6 +100,63 @@ class LauncherActivity : AppCompatActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) goImmersive()
+    }
+
+    // ---------- Girdi ----------
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode in GamepadInput.NAV_KEYS) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                showInput(event.keyCode, event.device?.name, forwarded = false)
+                handleKey(event.keyCode)
+            }
+            return true   // Android'in kendi odak gezintisini engelle
+        }
+        if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
+            finish(); return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (gamepad.onMotion(event)) return true
+        return super.dispatchGenericMotionEvent(event)
+    }
+
+    /** Telefon ekranındaki MainActivity'den iletilen girdi de buraya gelir. */
+    fun showInput(keyCode: Int, device: String?, forwarded: Boolean) {
+        val name = KeyEvent.keyCodeToString(keyCode).removePrefix("KEYCODE_")
+        lastInput.text = getString(
+            if (forwarded) R.string.forwarded_input else R.string.last_input,
+            name, device ?: "?"
+        )
+    }
+
+    fun handleKey(keyCode: Int): Boolean {
+        val span = layoutManager.spanCount
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> move(-1)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> move(1)
+            KeyEvent.KEYCODE_DPAD_UP -> move(-span)
+            KeyEvent.KEYCODE_DPAD_DOWN -> move(span)
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER,
+            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER,
+            KeyEvent.KEYCODE_BUTTON_START -> launchGame(adapter.selected)
+            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_ESCAPE -> finish()
+            KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_BUTTON_SELECT -> {
+                gamesOnly = !gamesOnly; loadApps()
+            }
+            else -> return false
+        }
+        return true
+    }
+
+    private fun move(delta: Int) {
+        val count = adapter.itemCount
+        if (count == 0) return
+        val target = (adapter.selected + delta).coerceIn(0, count - 1)
+        adapter.select(target)
+        grid.smoothScrollToPosition(target)
     }
 
     // ---------- Görüntü modu (4K) ----------
@@ -114,20 +191,20 @@ class LauncherActivity : AppCompatActivity() {
         filterText.text = getString(if (gamesOnly) R.string.filter_games else R.string.filter_all)
         io.execute {
             var list = GameRepository.load(this, gamesOnly)
-            // Hiç "oyun" etiketli uygulama yoksa hepsini göster
             if (list.isEmpty() && gamesOnly) list = GameRepository.load(this, false)
             runOnUiThread {
                 adapter.submit(list)
+                grid.scrollToPosition(0)
                 findViewById<View>(R.id.empty).visibility =
                     if (list.isEmpty()) View.VISIBLE else View.GONE
-                grid.post { grid.getChildAt(0)?.requestFocus() }
             }
         }
     }
 
     // ---------- Oyunu harici ekranda başlat ----------
 
-    private fun launchGame(app: GameApp) {
+    private fun launchGame(position: Int) {
+        val app = adapter.items.getOrNull(position) ?: return
         val intent = Intent(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_LAUNCHER)
             .setComponent(ComponentName(app.packageName, app.activityName))
@@ -141,24 +218,5 @@ class LauncherActivity : AppCompatActivity() {
         } catch (e: Exception) {
             Toast.makeText(this, getString(R.string.launch_failed, app.label), Toast.LENGTH_LONG).show()
         }
-    }
-
-    // ---------- Gamepad tuşları ----------
-
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN) {
-            when (event.keyCode) {
-                KeyEvent.KEYCODE_BUTTON_A -> {
-                    currentFocus?.performClick(); return true
-                }
-                KeyEvent.KEYCODE_BUTTON_B -> {
-                    finish(); return true
-                }
-                KeyEvent.KEYCODE_BUTTON_Y -> {
-                    gamesOnly = !gamesOnly; loadApps(); return true
-                }
-            }
-        }
-        return super.dispatchKeyEvent(event)
     }
 }

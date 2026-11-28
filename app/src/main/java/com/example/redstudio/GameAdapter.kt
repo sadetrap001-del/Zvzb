@@ -7,15 +7,32 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
+/**
+ * Seçim Android'in odak (focus) sistemine bağlı değil; adapter kendisi tutuyor.
+ * Böylece girdi hangi ekrandan gelirse gelsin vurgu doğru kartta görünür.
+ */
 class GameAdapter(
-    private val onLaunch: (GameApp) -> Unit,
+    private val onLaunch: (Int) -> Unit,
 ) : RecyclerView.Adapter<GameAdapter.Holder>() {
 
-    private var items: List<GameApp> = emptyList()
+    var items: List<GameApp> = emptyList()
+        private set
+
+    var selected = 0
+        private set
 
     fun submit(list: List<GameApp>) {
         items = list
+        selected = 0
         notifyDataSetChanged()
+    }
+
+    fun select(position: Int) {
+        if (position == selected || position !in items.indices) return
+        val old = selected
+        selected = position
+        notifyItemChanged(old)
+        notifyItemChanged(position)
     }
 
     class Holder(view: View) : RecyclerView.ViewHolder(view) {
@@ -32,12 +49,19 @@ class GameAdapter(
         val app = items[position]
         holder.icon.setImageDrawable(app.icon)
         holder.label.text = app.label
-        holder.itemView.setOnClickListener { onLaunch(app) }
-        // Odaklanınca kartı büyüt (gamepad / klavye ile gezinme)
-        holder.itemView.setOnFocusChangeListener { v, hasFocus ->
-            val s = if (hasFocus) 1.12f else 1f
-            v.animate().scaleX(s).scaleY(s).translationZ(if (hasFocus) 12f else 0f)
-                .setDuration(140).start()
+
+        val isSel = position == selected
+        holder.itemView.isActivated = isSel
+        val s = if (isSel) 1.12f else 1f
+        holder.itemView.animate().scaleX(s).scaleY(s)
+            .translationZ(if (isSel) 12f else 0f).setDuration(120).start()
+
+        holder.itemView.setOnClickListener {
+            val pos = holder.bindingAdapterPosition
+            if (pos != RecyclerView.NO_POSITION) {
+                select(pos)
+                onLaunch(pos)
+            }
         }
     }
 }

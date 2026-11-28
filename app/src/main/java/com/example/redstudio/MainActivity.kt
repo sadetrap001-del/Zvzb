@@ -4,6 +4,8 @@ import android.app.ActivityOptions
 import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
@@ -18,7 +20,47 @@ class MainActivity : AppCompatActivity() {
     private lateinit var preferRefresh: SwitchCompat
     private lateinit var autoStart: SwitchCompat
 
+    private lateinit var lastInput: TextView
     private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
+
+    /**
+     * Android girdiyi "odaktaki ekrana" gönderir. Telefona dokununca odak telefona geçer
+     * ve gamepad tuşları buraya düşer. Konsol açıksa onları harici ekrana iletiyoruz.
+     */
+    private val gamepad = GamepadInput { key ->
+        InputBridge.launcher?.let {
+            it.showInput(key, "analog/HAT", forwarded = true)
+            it.handleKey(key)
+        }
+        showLocal(key, "analog/HAT")
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode in GamepadInput.NAV_KEYS) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                showLocal(event.keyCode, event.device?.name)
+                val target = InputBridge.launcher
+                if (target != null) {
+                    target.showInput(event.keyCode, event.device?.name, forwarded = true)
+                    target.handleKey(event.keyCode)
+                    return true
+                }
+            } else if (InputBridge.launcher != null) {
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (InputBridge.launcher != null && gamepad.onMotion(event)) return true
+        return super.dispatchGenericMotionEvent(event)
+    }
+
+    private fun showLocal(keyCode: Int, device: String?) {
+        val name = KeyEvent.keyCodeToString(keyCode).removePrefix("KEYCODE_")
+        lastInput.text = getString(R.string.last_input, name, device ?: "?")
+    }
 
     private val listener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(id: Int) {
@@ -37,6 +79,7 @@ class MainActivity : AppCompatActivity() {
         startButton = findViewById(R.id.startButton)
         preferRefresh = findViewById(R.id.preferRefresh)
         autoStart = findViewById(R.id.autoStart)
+        lastInput = findViewById(R.id.lastInput)
 
         preferRefresh.isChecked = prefs.getBoolean("prefer_refresh", false)
         autoStart.isChecked = prefs.getBoolean("auto_start", true)
