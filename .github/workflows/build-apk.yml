@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -26,3 +29,13 @@ jobs:
         with:
           name: RedStudioLauncher-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: APK'yı depoya kaydet
+        run: |
+          mkdir -p apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk/RedStudioLauncher.apk
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add apk/RedStudioLauncher.apk
+          git commit -m "APK güncellendi [skip ci]" || exit 0
+          git push
