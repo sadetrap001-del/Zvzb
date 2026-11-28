@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Red Studio Launcher</string>
+    <string name="console_title">CONSOLE</string>
+    <string name="no_display">Harici ekran bulunamadı.\nUSB-C → HDMI/DP adaptörü ile monitöre veya TV\'ye bağlayın.</string>
+    <string name="prefer_refresh">Yenileme hızı öncelikli (kapalıysa 4K öncelikli)</string>
+    <string name="auto_start">Ekran bağlanınca konsol modunu otomatik aç</string>
+    <string name="start_console">Konsol modunu harici ekranda başlat</string>
+    <string name="display_denied">Bu ekranda uygulama açma izni yok.</string>
+    <string name="filter_games">Oyunlar</string>
+    <string name="filter_all">Tüm uygulamalar</string>
+    <string name="empty">Uygulama bulunamadı</string>
+    <string name="launch_failed">%1$s harici ekranda açılamadı</string>
+    <string name="controls_hint">D-Pad: Gezin   •   A: Başlat   •   B: Geri   •   Y: Oyunlar / Tümü</string>
+    <string name="help">İpucu: Bazı oyunlar harici ekranda açılmazsa Geliştirici Seçenekleri\'nde \"Masaüstü modunu zorla\" ve \"Etkinlikleri yeniden boyutlandırılabilir olmaya zorla\" seçeneklerini açın. Gamepad, klavye ve fare Bluetooth veya USB hub üzerinden bağlanabilir.</string>
+</resources>
