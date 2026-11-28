@@ -42,13 +42,18 @@ class LauncherActivity : AppCompatActivity() {
 
     private val gamepad = GamepadInput { handleKey(it) }
 
+    /** Activity.getDisplay() yalnızca Android 11+; eski sürümler için windowManager kullan. */
+    @Suppress("DEPRECATION")
+    private val currentDisplay: android.view.Display
+        get() = if (android.os.Build.VERSION.SDK_INT >= 30) display!! else windowManager.defaultDisplay
+
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(id: Int) {}
         override fun onDisplayChanged(id: Int) {
-            if (id == display?.displayId) updateModeText()
+            if (id == currentDisplay.displayId) updateModeText()
         }
         override fun onDisplayRemoved(id: Int) {
-            if (id == display?.displayId) finish()
+            if (id == currentDisplay.displayId) finish()
         }
     }
 
@@ -162,14 +167,14 @@ class LauncherActivity : AppCompatActivity() {
     // ---------- Görüntü modu (4K) ----------
 
     private fun applyBestDisplayMode() {
-        val d = display ?: return
+        val d = currentDisplay
         val preferRefresh = intent.getBooleanExtra(EXTRA_PREFER_REFRESH, false)
         val mode = DisplayHelper.bestMode(d, preferRefresh)
         window.attributes = window.attributes.also { it.preferredDisplayModeId = mode.modeId }
     }
 
     private fun updateModeText() {
-        display?.let { modeText.text = DisplayHelper.describe(it.mode) }
+        modeText.text = DisplayHelper.describe(currentDisplay.mode)
     }
 
     private fun spanCount(): Int {
@@ -211,7 +216,7 @@ class LauncherActivity : AppCompatActivity() {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
 
         val options = ActivityOptions.makeBasic()
-        display?.let { options.launchDisplayId = it.displayId }
+        options.launchDisplayId = currentDisplay.displayId
 
         try {
             startActivity(intent, options.toBundle())

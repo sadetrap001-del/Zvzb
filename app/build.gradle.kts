@@ -9,10 +9,17 @@ android {
 
     defaultConfig {
         applicationId = "com.example.redstudio"
-        minSdk = 29          // Android 10+: çoklu ekran desteği
+        minSdk = 26          // Android 8.0+
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            enableV1Signing = true   // eski yükleyicilerle uyumluluk
+            enableV2Signing = true
+        }
     }
 
     buildTypes {
