@@ -23,7 +23,8 @@ jobs:
       - name: APK derle
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --console=plain
+          set -o pipefail
+          ./gradlew assembleDebug --console=plain 2>&1 | tee build.log
 
       - uses: actions/upload-artifact@v4
         with:
@@ -39,3 +40,12 @@ jobs:
           git add apk/RedStudioLauncher.apk
           git commit -m "APK güncellendi [skip ci]" || exit 0
           git push
+
+      - name: Hata günlüğünü kaydet
+        if: failure()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          grep -E "^e: |error:|ERROR|FAILED|What went wrong" -A3 build.log | head -80 > build-error.log || true
+          git add -f build-error.log
+          git commit -m "Derleme hatası günlüğü [skip ci]" && git push || true
