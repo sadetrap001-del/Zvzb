@@ -79,7 +79,7 @@ class GamepadInput(private val onKey: (Int) -> Unit) {
 object GamepadInfo {
     fun describe(context: android.content.Context): String {
         val im = context.getSystemService(android.hardware.input.InputManager::class.java)
-        val pads = im.inputDeviceIds.mapNotNull { InputDevice.getDevice(it) }.filter { d ->
+        val pads = im.inputDeviceIds.toList().mapNotNull { id -> InputDevice.getDevice(id) }.filter { d ->
             val s = d.sources
             (s and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
                 (s and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
