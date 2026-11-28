@@ -75,6 +75,20 @@ class GamepadInput(private val onKey: (Int) -> Unit) {
     }
 }
 
+/** Bağlı gamepad'leri listeler (algılanıyor mu diye görmek için). */
+object GamepadInfo {
+    fun describe(context: android.content.Context): String {
+        val im = context.getSystemService(android.hardware.input.InputManager::class.java)
+        val pads = im.inputDeviceIds.mapNotNull { InputDevice.getDevice(it) }.filter { d ->
+            val s = d.sources
+            (s and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+                (s and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+        }
+        return if (pads.isEmpty()) "⚠ Gamepad algılanmadı"
+        else "🎮 Bağlı: " + pads.joinToString { it.name }
+    }
+}
+
 /** Telefon ekranına düşen gamepad girdisini harici ekrandaki konsola iletmek için. */
 object InputBridge {
     var target: java.lang.ref.WeakReference<LauncherActivity>? = null

@@ -81,8 +81,22 @@ class LauncherActivity : AppCompatActivity() {
             .registerDisplayListener(displayListener, null)
 
         InputBridge.target = WeakReference(this)
+        getSystemService(android.hardware.input.InputManager::class.java)
+            .registerInputDeviceListener(padListener, null)
+        refreshPad()
         updateModeText()
         loadApps()
+    }
+
+    private val padListener = object : android.hardware.input.InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(id: Int) = refreshPad()
+        override fun onInputDeviceRemoved(id: Int) = refreshPad()
+        override fun onInputDeviceChanged(id: Int) = refreshPad()
+    }
+
+    private fun refreshPad() {
+        val bridge = if (GamepadAccessibilityService.isEnabled(this)) "köprü açık" else "köprü kapalı"
+        findViewById<TextView>(R.id.padStatus).text = GamepadInfo.describe(this) + "  •  " + bridge
     }
 
     override fun onResume() {
@@ -97,6 +111,8 @@ class LauncherActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         if (InputBridge.target?.get() === this) InputBridge.target = null
+        getSystemService(android.hardware.input.InputManager::class.java)
+            .unregisterInputDeviceListener(padListener)
         getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener)
         io.shutdown()
         super.onDestroy()

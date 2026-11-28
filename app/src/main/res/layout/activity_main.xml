@@ -56,6 +56,31 @@
             android:textSize="18sp" />
 
         <TextView
+            android:id="@+id/padStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:textColor="@color/text"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/bridgeStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/card_bg"
+            android:padding="12dp"
+            android:textColor="@color/text"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/bridgeButton"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="8dp"
+            android:text="@string/enable_bridge" />
+
+        <TextView
             android:id="@+id/lastInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

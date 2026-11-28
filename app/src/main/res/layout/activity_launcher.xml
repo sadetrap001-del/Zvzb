@@ -81,6 +81,14 @@
         android:paddingBottom="32dp" />
 
     <TextView
+        android:id="@+id/padStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="@color/text_dim"
+        android:textSize="14sp" />
+
+    <TextView
         android:id="@+id/lastInput"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

@@ -15,5 +15,10 @@
     <string name="waiting_input">Gamepad girdisi bekleniyor…</string>
     <string name="last_input">Son girdi: %1$s (%2$s)</string>
     <string name="forwarded_input">Telefona geldi, konsola iletildi: %1$s (%2$s)</string>
+    <string name="accessibility_label">Red Studio gamepad köprüsü</string>
+    <string name="accessibility_desc">Konsol modu açıkken gamepad tuşlarını (D-Pad, A, B, X, Y) harici ekrandaki oyun başlatıcıya iletir. Başka hiçbir tuşu veya ekran içeriğini okumaz.</string>
+    <string name="enable_bridge">Gamepad köprüsünü aç (önerilir)</string>
+    <string name="bridge_on">✓ Gamepad köprüsü açık: tuşlar odaktan bağımsız konsola gider.</string>
+    <string name="bridge_off">Gamepad köprüsü kapalı. Tuşlar konsola gitmiyorsa aşağıdaki düğmeyle açın: Erişilebilirlik → Red Studio gamepad köprüsü → Aç.\nAçma düğmesi gri ise: Ayarlar → Uygulamalar → Red Studio Launcher → sağ üst ⋮ → \"Kısıtlanmış ayarlara izin ver\".</string>
     <string name="help">İpucu: Bazı oyunlar harici ekranda açılmazsa Geliştirici Seçenekleri\'nde \"Masaüstü modunu zorla\" ve \"Etkinlikleri yeniden boyutlandırılabilir olmaya zorla\" seçeneklerini açın. Gamepad, klavye ve fare Bluetooth veya USB hub üzerinden bağlanabilir.</string>
 </resources>

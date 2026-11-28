@@ -87,16 +87,43 @@ class MainActivity : AppCompatActivity() {
         autoStart.setOnCheckedChangeListener { _, v -> prefs.edit().putBoolean("auto_start", v).apply() }
 
         startButton.setOnClickListener { startConsoleMode() }
+        findViewById<Button>(R.id.bridgeButton).setOnClickListener {
+            startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+        // Konsol açıkken telefon ekranı kapanmasın; yoksa tuş iletimi durur
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    private val padListener = object : android.hardware.input.InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(id: Int) = refreshPad()
+        override fun onInputDeviceRemoved(id: Int) = refreshPad()
+        override fun onInputDeviceChanged(id: Int) = refreshPad()
+    }
+
+    private fun refreshPad() {
+        findViewById<TextView>(R.id.padStatus).text = GamepadInfo.describe(this)
+        val on = GamepadAccessibilityService.isEnabled(this)
+        findViewById<TextView>(R.id.bridgeStatus).text =
+            getString(if (on) R.string.bridge_on else R.string.bridge_off)
+        findViewById<Button>(R.id.bridgeButton).visibility =
+            if (on) android.view.View.GONE else android.view.View.VISIBLE
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshPad()
     }
 
     override fun onStart() {
         super.onStart()
         getSystemService(DisplayManager::class.java).registerDisplayListener(listener, null)
+        getSystemService(android.hardware.input.InputManager::class.java).registerInputDeviceListener(padListener, null)
         refresh()
     }
 
     override fun onStop() {
         getSystemService(DisplayManager::class.java).unregisterDisplayListener(listener)
+        getSystemService(android.hardware.input.InputManager::class.java).unregisterInputDeviceListener(padListener)
         super.onStop()
     }
 
