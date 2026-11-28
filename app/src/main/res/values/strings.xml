@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">Cast Oynatıcı</string>
+    <string name="cast_hint">Sağdaki simgeye dokunup Chromecast\'ini seç</string>
+    <string name="url_hint">Video / müzik / resim bağlantısı (http…)</string>
+    <string name="title_hint">Başlık (isteğe bağlı)</string>
+    <string name="sample_url">https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4</string>
+    <string name="default_title">Video</string>
+    <string name="play_on_tv">TV\'de oynat</string>
+    <string name="pause_resume">Duraklat / Devam</string>
+    <string name="stop">Durdur</string>
+
+    <string name="status_disconnected">Bağlı değil</string>
+    <string name="status_connecting">Bağlanıyor…</string>
+    <string name="status_connected">Bağlandı: %1$s</string>
+    <string name="status_failed">Bağlantı başarısız (kod %1$d)</string>
+    <string name="status_connect_first">Önce yukarıdaki simgeden Chromecast\'e bağlan</string>
+    <string name="status_playing">Oynatılıyor: %1$s</string>
+    <string name="status_load_failed">Oynatılamadı (kod %1$d). Bağlantıyı kontrol et.</string>
+    <string name="status_no_play_services">Bu telefonda Google Play Hizmetleri yok; Chromecast yayını çalışmaz.</string>
+</resources>
